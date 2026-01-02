@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal Pro 2026 - Master Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #0f172a; --sidebar-bg: #1e293b; --card-bg: #111827;
+            --accent: #3b82f6; --text: #f1f5f9; --success: #10b981;
+            --danger: #f43f5e; --be-blue: #0ea5e9; --neutral: #64748b;
+        }
+        * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; transition: 0.3s; }
+
+        /* Sidebar & Layout */
+        .sidebar { width: 260px; background: var(--sidebar-bg); height: 100vh; position: fixed; right: -260px; transition: 0.4s; z-index: 9999; border-left: 1px solid #334155; }
+        .sidebar.active { right: 0; }
+        .main { flex: 1; padding: 20px; width: 100%; transition: 0.3s; }
+        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; background: var(--sidebar-bg); padding: 15px; border-radius: 12px; }
+
+        /* Dashboard Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: var(--card-bg); padding: 15px; border-radius: 15px; border: 1px solid #1f2937; position: relative; }
+        .card h5 { margin: 0; font-size: 0.7rem; color: var(--neutral); text-transform: uppercase; }
+        .card p { margin: 8px 0 0; font-size: 1.1rem; font-weight: bold; }
+
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: var(--card-bg); padding: 20px; border-radius: 15px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        input, select, textarea { padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; outline: none; }
+        .highlight-pl { background: rgba(59, 130, 246, 0.15); border: 1px solid var(--accent); }
+
+        /* News Section */
+        .news-filter { display: flex; gap: 10px; margin-bottom: 15px; }
+        .news-btn { padding: 5px 15px; border-radius: 6px; border: none; cursor: pointer; background: #334155; color: white; font-size: 0.8rem; }
+        .news-btn.active { background: var(--accent); }
+        .news-item { display: flex; justify-content: space-between; padding: 12px; border-radius: 10px; background: #1e293b; margin-bottom: 8px; border-right: 4px solid #94a3b8; }
+
+        .hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+        th { background: #1e293b; padding: 12px; text-align: right; color: var(--neutral); font-size: 0.8rem; }
+        td { padding: 12px; border-bottom: 1px solid #1f2937; font-size: 0.85rem; }
+    </style>
+</head>
+<body dir="rtl">
+
+    <nav class="sidebar" id="sidebar">
+        <div style="padding: 25px; text-align: center; border-bottom: 1px solid #334155;">
+            <strong style="color: var(--accent);">TRADING JOURNAL PRO</strong>
+        </div>
+        <ul style="list-style: none; padding: 0;">
+            <li onclick="showSection('dashboard')" style="padding: 15px 25px; cursor: pointer;">Dashboard</li>
+            <li onclick="showSection('add-trade')" style="padding: 15px 25px; cursor: pointer;">Add Trade</li>
+            <li onclick="showSection('history')" style="padding: 15px 25px; cursor: pointer;">Trade Log</li>
+            <li onclick="showSection('calendar-sec')" style="padding: 15px 25px; cursor: pointer;">Calendar</li>
+            <li onclick="showSection('news-sec')" style="padding: 15px 25px; cursor: pointer;">News</li>
+            <li onclick="showSection('settings-sec')" style="padding: 15px 25px; cursor: pointer;">Settings</li>
+        </ul>
+    </nav>
+
+    <div class="main">
+        <header>
+            <button onclick="document.getElementById('sidebar').classList.toggle('active')" style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">☰</button>
+            <h3 id="page-title">Dashboard</h3>
+            <div id="clock" style="font-size: 0.9rem; color: var(--accent);"></div>
+        </header>
+
+        <section id="dashboard">
+            <div class="stats-grid">
+                <div class="card"><h5>Capital</h5><p id="stat-cap">$0</p></div>
+                <div class="card"><h5>Balance</h5><p id="stat-bal">$0</p></div>
+                <div class="card"><h5>Daily DD Rem.</h5><p id="stat-ddd">$0</p></div>
+                <div class="card"><h5>Max DD Rem.</h5><p id="stat-mdd">$0</p></div>
+                <div class="card"><h5>Target Rem.</h5><p id="stat-target">$0</p></div>
+                <div class="card"><h5>Largest Win</h5><p id="stat-lwin" style="color:var(--success)">$0</p></div>
+                <div class="card"><h5>Largest Loss</h5><p id="stat-lloss" style="color:var(--danger)">$0</p></div>
+                <div class="card"><h5>Account %</h5><p id="stat-perc">0%</p></div>
+            </div>
+            <div style="height: 300px; background: var(--card-bg); padding: 20px; border-radius: 15px; margin-top: 20px;">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </section>
+
+        <section id="add-trade" class="hidden">
+            <form id="tradeForm" class="form-grid">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="t-date" required></div>
+                <div class="form-group"><label>الأصل / الزوج</label><input type="text" id="t-asset" placeholder="e.g. BTCUSD" required></div>
+                <div class="form-group"><label>النوع</label><select id="t-type"><option>Buy</option><option>Sell</option></select></div>
+                <div class="form-group"><label>اللوت</label><input type="number" id="t-lot" step="0.01"></div>
+                <div class="form-group"><label>سعر الدخول</label><input type="number" id="t-entry" step="any" oninput="calcAutoPL()"></div>
+                <div class="form-group"><label>سعر الخروج</label><input type="number" id="t-exit" step="any" oninput="calcAutoPL()"></div>
+                
+                <div class="form-group">
+                    <label>P/L (تلقائي/يدوي)</label>
+                    <input type="number" id="t-pl" class="highlight-pl" step="any" placeholder="سيُحسب تلقائياً أو أدخله يدوياً">
+                </div>
+                
+                <div class="form-group">
+                    <label>حالة الإغلاق</label>
+                    <select id="t-status" onchange="finalPLAdjustment()">
+                        <option value="Manual">تعديل حسب الحالة...</option>
+                        <option value="TP">هدف (TP)</option>
+                        <option value="SL">ستوب (SL)</option>
+                        <option value="BE">تعادل (BE)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="grid-column: span 2;"><label>رابط الصفقة</label><input type="url" id="t-link" placeholder="https://tradingview.com/..."></div>
+                <div class="form-group"><label>الاستراتيجية</label><input type="text" id="t-strat"></div>
+                <div class="form-group"><label>الجلسة</label><select id="t-sess"><option>Asia</option><option>London</option><option>NY</option></select></div>
+                <div class="form-group"><label>مدة الصفقة</label><input type="text" id="t-dur"></div>
+                <div class="form-group"><label>الحالة النفسية</label><input type="text" id="t-psy"></div>
+                <textarea id="t-notes" placeholder="ملاحظات..." style="grid-column: span 2;"></textarea>
+                <button type="submit" class="btn-save" style="grid-column: span 2; padding: 15px; background: var(--accent); border: none; color: white; border-radius: 10px; cursor: pointer; font-weight: bold;">حفظ الصفقة</button>
+            </form>
+        </section>
+
+        <section id="news-sec" class="hidden">
+            <div class="news-filter">
+                <button class="news-btn active" onclick="filterNews('All')">All</button>
+                <button class="news-btn" onclick="filterNews('High')">High</button>
+                <button class="news-btn" onclick="filterNews('Medium')">Medium</button>
+                <button class="news-btn" onclick="filterNews('Low')">Low</button>
+            </div>
+            <div id="news-list">جاري جلب الأخبار من Forex Factory...</div>
+        </section>
+
+        <section id="history" class="hidden">
+            <div style="overflow-x: auto; background: var(--card-bg); border-radius: 15px;">
+                <table id="tradeTable">
+                    <thead><tr><th>التاريخ</th><th>الزوج</th><th>النوع</th><th>P/L</th><th>الحالة</th><th>الرابط</th><th>الاستراتيجية</th><th>حذف</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="settings-sec" class="hidden">
+            <div class="form-grid">
+                <div class="form-group"><label>رأس المال</label><input type="number" id="s-cap"></div>
+                <div class="form-group"><label>Daily DD %</label><input type="number" id="s-ddd"></div>
+                <div class="form-group"><label>Target %</label><input type="number" id="s-target"></div>
+                <button onclick="updateSettings()" class="btn-save" style="grid-column: span 2; background: var(--success); padding: 15px; border:none; border-radius:10px; color:white; font-weight:bold;">حفظ الإعدادات</button>
+            </div>
+        </section>
+
+        <section id="calendar-sec" class="hidden">
+             <div id="calendar-container" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;"></div>
+        </section>
+
+    </div>
+
+    <script>
+        let trades = JSON.parse(localStorage.getItem('trades')) || [];
+        let settings = JSON.parse(localStorage.getItem('settings')) || { cap: 10000, ddd: 5, target: 10 };
+        let allNews = [];
+
+        // الحساب التلقائي للربح بناءً على السعر واللوت
+        function calcAutoPL() {
+            const entry = parseFloat(document.getElementById('t-entry').value);
+            const exit = parseFloat(document.getElementById('t-exit').value);
+            const lot = parseFloat(document.getElementById('t-lot').value) || 1;
+            const type = document.getElementById('t-type').value;
+            const plField = document.getElementById('t-pl');
+
+            if (!isNaN(entry) && !isNaN(exit)) {
+                let diff = (type === 'Buy') ? (exit - entry) : (entry - exit);
+                // ملاحظة: هذه معادلة مبسطة، يفضل ضربها في قيمة النقطة حسب الأصل
+                plField.value = (diff * lot * 100).toFixed(2); 
+            }
+        }
+
+        // تعديل الإشارة بناءً على الحالة المختار
+        function finalPLAdjustment() {
+            const status = document.getElementById('t-status').value;
+            const plField = document.getElementById('t-pl');
+            let val = parseFloat(plField.value) || 0;
+
+            if (status === 'SL') plField.value = -Math.abs(val);
+            if (status === 'TP') plField.value = Math.abs(val);
+            if (status === 'BE') plField.value = 0;
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            document.getElementById('sidebar').classList.remove('active');
+            document.getElementById('page-title').innerText = id.toUpperCase();
+            if(id === 'dashboard') renderDashboard();
+            if(id === 'news-sec') fetchNews();
+            if(id === 'history') renderHistory();
+            if(id === 'calendar-sec') renderCalendar();
+        }
+
+        async function fetchNews() {
+            const container = document.getElementById('news-list');
+            try {
+                const res = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent('https://www.forexfactory.com/ff_calendar_thisweek.xml'));
+                const data = await res.json();
+                const parser = new DOMParser();
+                const xml = parser.parseFromString(data.contents, "text/xml");
+                const events = xml.getElementsByTagName('event');
+                allNews = Array.from(events).map(e => ({
+                    title: e.getElementsByTagName('title')[0]?.textContent,
+                    country: e.getElementsByTagName('country')[0]?.textContent,
+                    impact: e.getElementsByTagName('impact')[0]?.textContent,
+                    time: e.getElementsByTagName('time')[0]?.textContent,
+                    date: e.getElementsByTagName('date')[0]?.textContent
+                }));
+                filterNews('All');
+            } catch (e) { container.innerHTML = "فشل تحميل الأخبار."; }
+        }
+
+        function filterNews(level) {
+            const list = document.getElementById('news-list');
+            list.innerHTML = '';
+            const filtered = level === 'All' ? allNews : allNews.filter(n => n.impact === level);
+            
+            filtered.forEach(n => {
+                const color = n.impact === 'High' ? '#f43f5e' : n.impact === 'Medium' ? '#fbbf24' : '#10b981';
+                list.innerHTML += `
+                    <div class="news-item" style="border-right-color: ${color}">
+                        <div>
+                            <strong>${n.country}: ${n.title}</strong><br>
+                            <small>${n.date} | ${n.time}</small>
+                        </div>
+                        <div style="color: ${color}; font-weight: bold;">${n.impact}</div>
+                    </div>`;
+            });
+        }
+
+        function renderDashboard() {
+            const totalPL = trades.reduce((a, b) => a + b.pl, 0);
+            const balance = settings.cap + totalPL;
+            const wins = trades.filter(t => t.pl > 0).map(t => t.pl);
+            const losses = trades.filter(t => t.pl < 0).map(t => t.pl);
+
+            document.getElementById('stat-cap').innerText = `$${settings.cap}`;
+            document.getElementById('stat-bal').innerText = `$${balance.toFixed(2)}`;
+            document.getElementById('stat-lwin').innerText = `$${wins.length ? Math.max(...wins) : 0}`;
+            document.getElementById('stat-lloss').innerText = `$${losses.length ? Math.min(...losses) : 0}`;
+            document.getElementById('stat-perc').innerText = `${((totalPL / settings.cap) * 100).toFixed(2)}%`;
+            
+            // حساب DD المتبقي (مثال بسيط)
+            const dddVal = (settings.cap * (settings.ddd/100)) + totalPL;
+            document.getElementById('stat-ddd').innerText = `$${dddVal.toFixed(2)}`;
+
+            renderChart(trades);
+        }
+
+        function renderChart(data) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            let balance = settings.cap;
+            const points = [balance];
+            data.forEach(t => { balance += t.pl; points.push(balance); });
+
+            if(window.chartObj) window.chartObj.destroy();
+            window.chartObj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: points.map((_, i) => i),
+                    datasets: [{ label: 'Equity Curve', data: points, borderColor: '#3b82f6', tension: 0.1 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        document.getElementById('tradeForm').onsubmit = (e) => {
+            e.preventDefault();
+            const trade = {
+                id: Date.now(),
+                date: document.getElementById('t-date').value,
+                asset: document.getElementById('t-asset').value,
+                pl: parseFloat(document.getElementById('t-pl').value),
+                status: document.getElementById('t-status').value,
+                link: document.getElementById('t-link').value,
+                strat: document.getElementById('t-strat').value
+            };
+            trades.push(trade);
+            localStorage.setItem('trades', JSON.stringify(trades));
+            alert("تم حفظ الصفقة!");
+            showSection('dashboard');
+        };
+
+        function renderHistory() {
+            const tbody = document.querySelector('#tradeTable tbody');
+            tbody.innerHTML = trades.map(t => `
+                <tr>
+                    <td>${t.date}</td><td>${t.asset}</td><td>${t.pl}$</td><td>${t.status}</td>
+                    <td><a href="${t.link}" target="_blank">View</a></td><td>${t.strat}</td>
+                    <td><button onclick="deleteTrade(${t.id})" style="color:red; background:none; border:none; cursor:pointer;">✖</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteTrade(id) {
+            trades = trades.filter(t => t.id !== id);
+            localStorage.setItem('trades', JSON.stringify(trades));
+            renderHistory();
+        }
+
+        function renderCalendar() {
+            const cont = document.getElementById('calendar-container');
+            cont.innerHTML = '';
+            for(let i=1; i<=31; i++) {
+                cont.innerHTML += `<div style="background:#1e293b; padding:15px; border-radius:10px; text-align:center;">${i}</div>`;
+            }
+        }
+
+        setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString(); }, 1000);
+        lucide.createIcons();
+        showSection('dashboard');
+    </script>
+</body>
+</html>
